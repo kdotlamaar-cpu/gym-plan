@@ -9,7 +9,8 @@ import { useMe } from "@/lib/hooks";
 import { img, cn } from "@/lib/utils";
 import { Avatar, Card } from "@/components/ui";
 import { ClassIcon } from "@/components/icons";
-import type { DayKey, GymData, LiftDay, Person } from "@/data/types";
+import type { DayKey, GymData, Person } from "@/data/types";
+import { isDeload, moveFor, setsFor, slotsFor } from "@/lib/coach";
 
 const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -145,23 +146,25 @@ function Hero({ tk, wk }: { tk: DayKey | null; wk: string }) {
       </motion.div>
     );
   }
-  const p = programOf(s) as LiftDay;
-  const total = p.ex.reduce((a, e) => a + e.sets, 0);
-  const doneSets = p.ex.reduce((a, e) => a + (dl.sets?.[e.id] || []).filter(s => s.ok).length, 0);
+  const p = programOf(s)!;
+  const deload = isDeload(data, wk);
+  const slots = slotsFor(p, dl);
+  const total = slots.reduce((a, e) => a + setsFor(e, deload), 0);
+  const doneSets = slots.reduce((a, e) => a + (dl.sets?.[moveFor(e, me, dl).id] || []).filter(s => s.ok).length, 0);
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
       <Card className="overflow-hidden">
         <div className="relative h-44 bg-card-2">
-          <img src={img(p.ex[0].img[0], 1)} alt="" className="absolute inset-0 size-full object-cover" />
+          <img src={img(moveFor(p.ex[0], me, dl).img, 1)} alt="" className="absolute inset-0 size-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent" />
           <span className="absolute left-4 top-4 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">{DAY_NAMES[tk]} · Step Up Fitness</span>
         </div>
         <div className="-mt-10 relative px-5 pb-5">
-          <h2 className="text-3xl font-bold tracking-tight">{p.title} day</h2>
+          <h2 className="text-3xl font-bold tracking-tight">{p.title}</h2>
           <p className="mt-1 text-muted">{p.focus}</p>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
             <span className="flex items-center gap-1.5"><Clock className="size-3.5" /> 5:00–6:00 PM</span>
-            <span>{p.ex.length} exercises · {total} sets</span>
+            <span>{slots.length} exercises · {total} sets{deload ? " · deload" : dl.short ? " · short" : ""}</span>
           </div>
           {dl.done ? (
             <Link to={"/train/" + tk} className="mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl bg-card-2 text-base font-semibold"><Check className="size-5 text-accent" /> Done · view workout</Link>

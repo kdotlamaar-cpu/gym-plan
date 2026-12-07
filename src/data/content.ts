@@ -37,14 +37,15 @@ export const BLOCK: [string, string][] = [
 ];
 
 export const PROGRESSION = [
-  "Start each lift at a weight you can do for the bottom of its rep range.",
-  "Add a rep or two each session.",
-  "Hit the top of the range on every set? Add weight next time: +2.5 kg upper body, +5 kg lower body.",
+  "Each exercise shows today's target, worked out from your last log.",
+  "Add a rep or two each session until every set hits the top of the range.",
+  "Then the app tells you to add weight: +2.5 kg on most lifts, +5 kg on big leg lifts.",
   "Missed a day? Shift the week forward. Never squeeze two sessions into Friday."
 ];
 
 export const BACK = [
-  "Use the swaps shown in your workout. They replace every lift that loads the spine.",
+  "Your workouts already use back-friendly versions (marked with a shield): hack squat, hip thrust, back extensions, supported presses.",
+  "Do the 3-minute back routine in your warm-up: bird dogs, side planks, dead bugs.",
   "Brace before every rep: belly breath, tighten like you're about to be punched.",
   "Skip sit-ups and Russian twists. Dead bugs, planks and Pallof presses build the core safely.",
   "Stop on sharp pain, pain down a leg or numbness. See a physio if it lasts."

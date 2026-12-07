@@ -35,12 +35,12 @@ export function ArrangeSheet({ open, onOpenChange, wk, monday }: { open: boolean
                 <span className="text-[15px] font-semibold">{DAY_SHORT[k]} <span className="font-normal text-muted tnum">{d.getDate()}</span></span>
                 <span className="text-[13px] text-muted">{SESSION_LABEL[plan[k]]}</span>
               </div>
-              <div role="radiogroup" aria-label={`Session on ${DAY_SHORT[k]}`} className="grid grid-cols-6 gap-1">
+              <div role="radiogroup" aria-label={`Session on ${DAY_SHORT[k]}`} className="grid grid-cols-3 gap-1.5">
                 {SESSIONS.map(s => {
                   const on = plan[k] === s;
                   return (
                     <button key={s} type="button" role="radio" aria-checked={on} onClick={() => pick(k, s)}
-                      className={cn("relative h-9 rounded-lg text-[12px] font-semibold transition-colors", on ? "text-primary-fg" : "bg-card-2 text-muted hover:text-fg")}>
+                      className={cn("relative h-9 rounded-lg text-[13px] font-semibold transition-colors", on ? "text-primary-fg" : "bg-card-2 text-muted hover:text-fg")}>
                       {on && <motion.span layoutId={"arr-" + k} className="absolute inset-0 rounded-lg bg-primary" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
                       <span className="relative">{SESSION_LABEL[s]}</span>
                     </button>
@@ -64,7 +64,7 @@ export function ArrangeSheet({ open, onOpenChange, wk, monday }: { open: boolean
           </Button>
         )}
         {isUsual && !isDefaultUsual(data) && (
-          <Button variant="ghost" onClick={() => { restoreDefault(wk); toast("Back to the original plan: Push, Pull, Class, Legs, Upper."); }}>
+          <Button variant="ghost" onClick={() => { restoreDefault(wk); toast("Back to the original plan: Upper A, Lower A, Class, Upper B, Lower B."); }}>
             Restore the original plan
           </Button>
         )}

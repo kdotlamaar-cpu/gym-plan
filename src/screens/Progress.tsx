@@ -9,7 +9,7 @@ import { cn, parseSet } from "@/lib/utils";
 import { Button, Card, PageHeader, toast } from "@/components/ui";
 import { streakOf } from "./Today";
 import { findSets } from "@/lib/plan";
-import type { LiftDay, Person } from "@/data/types";
+import type { Person } from "@/data/types";
 
 export default function Progress() {
   const { me } = useMe();
@@ -168,7 +168,9 @@ function Consistency({ p }: { p: Person }) {
 
 function Bests({ p }: { p: Person }) {
   const data = useGym(s => s.data);
-  const lifts = (["mon", "tue", "thu", "fri"] as const).flatMap(k => (PROGRAM[k] as LiftDay).ex.map(e => ({ e })));
+  const seen = new Set<string>();
+  const lifts = Object.values(PROGRAM).flatMap(d => d.ex.flatMap(slot => slot.moves))
+    .filter(m => !m.bw && !seen.has(m.id) && seen.add(m.id)).map(e => ({ e }));
   const thisWk = weekKey(new Date()), lastWk = weekKey(addDays(new Date(), -7));
   const rows = lifts.map(({ e }) => {
     let best: { kg: number; reps: number } | null = null;

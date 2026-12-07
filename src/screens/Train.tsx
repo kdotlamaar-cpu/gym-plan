@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Flame, Footprints, Info, MapPin, NotebookPen, Trophy } from "lucide-react";
-import { COOLDOWN, WARMUP } from "@/data/program";
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Feather, Flame, Footprints, Info, MapPin, NotebookPen, Timer, Trophy } from "lucide-react";
+import { BACK_ROUTINE, COOLDOWN, WARMUP } from "@/data/program";
+import { isDeload, moveFor, setsFor, slotsFor } from "@/lib/coach";
 import { DAY_KEYS, DAY_NAMES, DAY_SHORT, addDays, mondayOf, mondayOfKey, todayKey, weekKey } from "@/lib/dates";
 import { getDay, useGym } from "@/store/data";
 import { useTimer } from "@/store/timer";
@@ -69,7 +70,7 @@ export default function Train() {
 function Session({ s, k, wk, monday, onArrange }: { s: SessionKey; k: DayKey; wk: string; monday: Date; onArrange: () => void }) {
   if (s === "rest") return <RestDay onArrange={onArrange} />;
   if (s === "class") return <ClassDay k={k} wk={wk} monday={monday} />;
-  return <LiftSession k={k} p={programOf(s) as LiftDay} wk={wk} prevWk={weekKey(addDays(monday, -7))} />;
+  return <LiftSession k={k} p={programOf(s)!} wk={wk} />;
 }
 
 function RestDay({ onArrange }: { onArrange: () => void }) {
@@ -105,24 +106,28 @@ function DayTabs({ k, monday, wk, isThisWeek, tk, onPick }: { k: DayKey; monday:
   );
 }
 
-function LiftSession({ k, p, wk, prevWk }: { k: DayKey; p: LiftDay; wk: string; prevWk: string }) {
+function LiftSession({ k, p, wk }: { k: DayKey; p: LiftDay; wk: string }) {
   const { me } = useMe();
   const data = useGym(s => s.data);
   const setDone = useGym(s => s.setDone);
+  const setShort = useGym(s => s.setShort);
   const stopRest = useTimer(s => s.stop);
   const dl = getDay(data, wk, me, k);
   const [info, setInfo] = useState(false);
+  const deload = isDeload(data, wk);
+  const slots = slotsFor(p, dl);
 
-  const counts = useMemo(() => p.ex.map(e => {
-    const s = dl.sets?.[e.id] || [];
-    return { total: Math.max(e.sets, s.length), done: s.filter(x => x.ok).length };
-  }), [dl.sets, p.ex]);
+  const counts = useMemo(() => slots.map(e => {
+    const m = moveFor(e, me, dl);
+    const s = dl.sets?.[m.id] || [];
+    return { total: Math.max(setsFor(e, deload), s.length), done: s.filter(x => x.ok).length };
+  }), [dl, slots, me, deload]);
   const total = counts.reduce((a, c) => a + c.total, 0), doneSets = counts.reduce((a, c) => a + c.done, 0);
   const firstOpen = counts.findIndex(c => c.done < c.total);
-  const [open, setOpen] = useState<number>(firstOpen === -1 ? -1 : firstOpen);
-  useEffect(() => { setOpen(firstOpen === -1 ? -1 : firstOpen); /* reset when the day or its session changes */ }, [k, wk, p.type]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [open, setOpen] = useState<number>(firstOpen);
+  useEffect(() => { setOpen(firstOpen); /* reset when the day or its session changes */ }, [k, wk, p.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const volume = p.ex.reduce((a, e) => a + (dl.sets?.[e.id] || []).reduce((v, s) => v + (s.ok && s.kg && s.reps ? s.kg * s.reps : 0), 0), 0);
+  const volume = slots.reduce((a, e) => a + (dl.sets?.[moveFor(e, me, dl).id] || []).reduce((v, s) => v + (s.ok && s.kg && s.reps ? s.kg * s.reps : 0), 0), 0);
 
   function finish() {
     const next = !dl.done;
@@ -135,21 +140,37 @@ function LiftSession({ k, p, wk, prevWk }: { k: DayKey; p: LiftDay; wk: string; 
 
   return (
     <>
-      <Card className="flex items-center gap-4 p-4">
-        <Ring value={total ? doneSets / total : 0} size={64} stroke={6}>
-          <span className="text-sm font-bold tnum">{Math.round(total ? (doneSets / total) * 100 : 0)}%</span>
-        </Ring>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold tracking-tight">{p.title} day</h2>
-          <p className="truncate text-[13px] text-muted">{p.focus}</p>
-          <p className="mt-1 text-[13px] font-medium tnum">{doneSets}/{total} sets{volume ? ` · ${Math.round(volume).toLocaleString("en-IN")} kg` : ""}</p>
+      <Card className="p-4">
+        <div className="flex items-center gap-4">
+          <Ring value={total ? doneSets / total : 0} size={64} stroke={6}>
+            <span className="text-sm font-bold tnum">{Math.round(total ? (doneSets / total) * 100 : 0)}%</span>
+          </Ring>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-bold tracking-tight">{p.title}</h2>
+            <p className="truncate text-[13px] text-muted">{p.focus}</p>
+            <p className="mt-1 text-[13px] font-medium tnum">{doneSets}/{total} sets{volume ? ` · ${Math.round(volume).toLocaleString("en-IN")} kg` : ""}</p>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => setInfo(true)} aria-label="Warm-up and cool-down"><Info className="size-4" /> Guide</Button>
         </div>
-        <Button variant="secondary" size="sm" onClick={() => setInfo(true)} aria-label="Warm-up, finisher and cool-down"><Info className="size-4" /> Guide</Button>
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
+          <span className="flex items-center gap-2 text-[13px]">
+            <Timer className="size-4 text-muted" />
+            <span><b className="font-semibold">Short on time</b> <span className="text-muted">· ~40 min, drops the last superset</span></span>
+          </span>
+          <Switch checked={!!dl.short} label="Short on time" onChange={v => setShort(wk, me, k, v)} />
+        </div>
       </Card>
 
+      {deload && (
+        <div className="flex gap-3 rounded-2xl border border-primary/40 bg-accent-soft p-4 text-[13px] leading-relaxed">
+          <Feather className="mt-0.5 size-4 shrink-0 text-accent" />
+          <span><b className="font-semibold">Deload week.</b> Half the sets at about 60% of your usual weight. It should feel easy; that's how you come back stronger.</span>
+        </div>
+      )}
+
       <div className="space-y-2.5">
-        {p.ex.map((e, i) => (
-          <ExerciseCard key={e.id} e={e} list={p.ex} day={k} wk={wk} prevWk={prevWk} p={me}
+        {slots.map((e, i) => (
+          <ExerciseCard key={e.id} e={e} list={slots} day={k} wk={wk} p={me} deload={deload}
             open={open === i} onToggle={() => setOpen(open === i ? -1 : i)}
             onComplete={() => { const n = counts.findIndex((c, j) => j > i && c.done < c.total); setOpen(n); }} />
         ))}
@@ -158,8 +179,8 @@ function LiftSession({ k, p, wk, prevWk }: { k: DayKey; p: LiftDay; wk: string; 
       <Card className="flex items-start gap-3 p-4">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Flame className="size-5" /></span>
         <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold">Finisher · 8 min</h3>
-          <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{me === "b" && p.finisher.alt ? p.finisher.alt : p.finisher.detail}</p>
+          <h3 className="text-[15px] font-semibold">Finisher · {dl.short ? "5" : "8"} min</h3>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{dl.short ? p.finisher.short : me === "b" && p.finisher.alt ? p.finisher.alt : p.finisher.detail}</p>
         </div>
       </Card>
 
@@ -167,21 +188,33 @@ function LiftSession({ k, p, wk, prevWk }: { k: DayKey; p: LiftDay; wk: string; 
         {dl.done ? <><Trophy className="size-5 text-accent" /> Completed · tap to undo</> : <><Check className="size-5" /> Finish workout</>}
       </Button>
 
-      <Sheet open={info} onOpenChange={setInfo} title={`${p.title} day guide`} description="Step Up Fitness · 5:00–6:00 PM">
+      <Sheet open={info} onOpenChange={setInfo} title={`${p.title} guide`} description="Step Up Fitness · 5:00–6:00 PM">
         <div className="space-y-5 text-[14px]">
-          <Steps title="Warm-up · 7 min" steps={WARMUP[p.type]} />
+          <Steps title="Warm-up · 7 min" steps={WARMUP[p.key]} />
+          {me === "b" && <Steps title="Your back routine · 3 min" steps={BACK_ROUTINE} />}
           <div>
             <h4 className="mb-2 font-semibold">How it works</h4>
             <ul className="space-y-1.5 text-muted">
-              <li><b className="text-fg">Supersets</b> (D1 + D2): one set of each back to back, then rest.</li>
+              <li><b className="text-fg">Today's target</b> comes from your last log: hit the top of the rep range on every set and it tells you to add weight.</li>
+              <li><b className="text-fg">Supersets</b> (C1 + C2): one set of each back to back, then rest.</li>
               <li><b className="text-fg">Drop set</b>: on the last set, finish your reps, cut the weight ~25% and go again.</li>
-              <li><b className="text-fg">Grey numbers</b> are last week's. Tap ✓ on an empty set to reuse them.</li>
+              <li><b className="text-fg">Machine busy?</b> Open an exercise and swap it. Your log follows the swap.</li>
             </ul>
           </div>
-          <Steps title="Cool-down · 4 min" steps={COOLDOWN[p.type]} />
+          <Steps title="Cool-down · 4 min" steps={COOLDOWN[p.key]} />
         </div>
       </Sheet>
     </>
+  );
+}
+
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
+      className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", checked ? "bg-primary" : "bg-line")}>
+      <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 35 }}
+        className={cn("absolute top-1 size-5 rounded-full shadow", checked ? "right-1 bg-primary-fg" : "left-1 bg-card")} />
+    </button>
   );
 }
 

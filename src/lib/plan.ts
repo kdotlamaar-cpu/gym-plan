@@ -1,18 +1,17 @@
 /* Which session is on which weekday. Each week can be shuffled; "usual" is the default order. */
 import { PROGRAM } from "@/data/program";
-import type { ClassDay, DayKey, DayLog, GymData, LiftDay, Person, SessionKey, WeekPlan } from "@/data/types";
+import type { DayKey, DayLog, GymData, LiftDay, Person, SessionKey, WeekPlan } from "@/data/types";
 import { DAY_KEYS } from "./dates";
 
-export const DEFAULT_PLAN: WeekPlan = { mon: "push", tue: "pull", wed: "class", thu: "legs", fri: "upper" };
-export const SESSIONS: SessionKey[] = ["push", "pull", "legs", "upper", "class", "rest"];
-export const SESSION_LABEL: Record<SessionKey, string> = { push: "Push", pull: "Pull", legs: "Legs", upper: "Upper", class: "Class", rest: "Rest" };
-/** PROGRAM is keyed by the original weekday of each session. */
-const SESSION_DAY: Record<Exclude<SessionKey, "rest">, DayKey> = { push: "mon", pull: "tue", class: "wed", legs: "thu", upper: "fri" };
+export const DEFAULT_PLAN: WeekPlan = { mon: "upperA", tue: "lowerA", wed: "class", thu: "upperB", fri: "lowerB" };
+export const SESSIONS: SessionKey[] = ["upperA", "lowerA", "class", "upperB", "lowerB", "rest"];
+export const SESSION_LABEL: Record<SessionKey, string> = { upperA: "Upper A", lowerA: "Lower A", upperB: "Upper B", lowerB: "Lower B", class: "Class", rest: "Rest" };
 
 export const usualPlan = (data: GymData): WeekPlan => data.settings.order || DEFAULT_PLAN;
 export const planFor = (data: GymData, wk: string): WeekPlan => data.plans?.[wk] || usualPlan(data);
 export const sessionOf = (data: GymData, wk: string, day: DayKey): SessionKey => planFor(data, wk)[day];
-export const programOf = (s: SessionKey): LiftDay | ClassDay | null => (s === "rest" ? null : PROGRAM[SESSION_DAY[s]]);
+/** The lifting session for a key, or null for the class and rest days. */
+export const programOf = (s: SessionKey): LiftDay | null => (s === "rest" || s === "class" ? null : PROGRAM[s]);
 export const samePlan = (a: WeekPlan, b: WeekPlan) => DAY_KEYS.every(k => a[k] === b[k]);
 export const isShuffled = (data: GymData, wk: string) => !!data.plans?.[wk] && !samePlan(data.plans[wk], usualPlan(data));
 export const isDefaultUsual = (data: GymData) => samePlan(usualPlan(data), DEFAULT_PLAN);

@@ -36,15 +36,17 @@ export function Plan() {
       <Section title="Your usual week" note="Shuffle any week in Train">
         <Card className="divide-y divide-line overflow-hidden">
           {DAY_KEYS.map(k => {
-            const p = programOf(usual[k]);
+            const s = usual[k], p = programOf(s);
+            const title = s === "rest" ? "Rest" : s === "class" ? "Cult class" : p!.title;
+            const focus = s === "rest" ? "8–10k steps, light mobility" : s === "class" ? "Any class: Boxing, Burn, HRX…" : p!.focus;
             return (
               <Link key={k} to={"/train/" + k} className="flex items-center gap-3 px-4 py-3 hover:bg-card-2/60">
                 <span className="w-10 text-[13px] font-medium text-muted">{DAY_NAMES[k].slice(0, 3)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold">{!p ? "Rest" : p.loc === "cult" ? "Cult class" : p.title}</span>
-                  <span className="block truncate text-[13px] text-muted">{p ? p.focus : "8–10k steps, light mobility"}</span>
+                  <span className="block text-[15px] font-semibold">{title}</span>
+                  <span className="block truncate text-[13px] text-muted">{focus}</span>
                 </span>
-                {p && <span className="shrink-0 rounded-full bg-card-2 px-2.5 py-1 text-[11px] font-medium">{GYMS[p.loc].short}</span>}
+                {s !== "rest" && <span className="shrink-0 rounded-full bg-card-2 px-2.5 py-1 text-[11px] font-medium">{GYMS[s === "class" ? "cult" : "stepup"].short}</span>}
               </Link>
             );
           })}

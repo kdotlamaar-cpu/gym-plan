@@ -1,6 +1,12 @@
 # Five O'Clock Gym
 
-Workout plan and tracker for Vikas and Momin. Step Up Fitness (Mon, Tue, Thu, Fri) and a Cult Andheri East class (Wed), 5–6 PM.
+Workout plan and tracker for Vikas and Momin. Upper/Lower ×2 at Step Up Fitness plus one Cult Andheri East class, Mon–Fri 5–6 PM.
+
+| Mon | Tue | Wed | Thu | Fri |
+|---|---|---|---|---|
+| Upper A (strength) | Lower A (squat) | Cult class | Upper B (volume) | Lower B (glutes & hinge) |
+
+Any week can be shuffled in Train → Arrange week.
 
 **Live:** https://kdotlamaar-cpu.github.io/gym-plan/
 Personal links: `?who=a` (Vikas) · `?who=b` (Momin)
@@ -18,14 +24,17 @@ Personal links: `?who=a` (Vikas) · `?who=b` (Momin)
 | Tab | What it does |
 |---|---|
 | Today | Today's session and Start button, week strip, quick stats |
-| Train | Day tabs, exercise cards with set logging and a rest timer. Wednesday is a one-tap class picker |
+| Train | Day tabs, exercise cards with today's target weight (double progression), set logging, rest timer, machine-busy swaps, Short-on-time mode, auto deload in week 6. Class days are a one-tap picker |
 | Progress | Weekly weigh-in, weight chart, 8-week consistency grid, best lifts |
 | Me | Who uses this phone, plan, diet, gyms, names and weights, share links, install, theme, backup |
 
 ## Code layout
 
 ```
-src/data/program.ts   THE PROGRAM: exercises, sets, reps, rest, photos, gyms, Cult classes
+src/data/sessions.ts  THE PROGRAM: sessions, slots, moves (Momin's version + swaps), warm-ups
+src/data/program.ts   gyms and Cult classes
+src/lib/coach.ts      next-weight suggestion, deload, short mode, which move each person does
+src/lib/plan.ts       which session is on which day (shuffle, usual week)
 src/data/content.ts   plan, diet and gym-bag text
 src/store/data.ts     logs + settings (localStorage, migrates the old site's data)
 src/store/timer.ts    rest timer
@@ -35,7 +44,7 @@ public/ex/            exercise photos (free-exercise-db, public domain)
 public/*.html         redirects from the old page URLs
 ```
 
-To change an exercise, edit `src/data/program.ts`.
+To change an exercise, edit `src/data/sessions.ts`. Keep a move's `id` when only its text changes, so its logged history stays attached.
 
 ## Develop and deploy
 

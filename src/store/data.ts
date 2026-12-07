@@ -67,6 +67,8 @@ interface State {
   makeUsual: (wk: string) => void;
   restoreDefault: (wk: string) => void;
   setNote: (wk: string, p: Person, day: DayKey, note: string) => void;
+  setPick: (wk: string, p: Person, day: DayKey, slotId: string, moveId: string | null) => void;
+  setShort: (wk: string, p: Person, day: DayKey, short: boolean) => void;
   setWeight: (wk: string, p: Person, kg: number | null) => void;
   importData: (json: string) => void;
   reset: () => void;
@@ -137,6 +139,14 @@ export const useGym = create<State>()(
         const plans = { ...freezeOthers(s.data, wk), [wk]: planFor(s.data, wk) };
         return { data: resetTo({ ...s.data, settings, plans }, wk, DEFAULT_PLAN) };
       }),
+      setPick: (wk, p, day, slotId, moveId) => set(s => ({
+        data: withDay(s.data, wk, p, day, d => {
+          const pick = { ...(d.pick || {}) };
+          if (moveId) pick[slotId] = moveId; else delete pick[slotId];
+          return { ...d, pick };
+        })
+      })),
+      setShort: (wk, p, day, short) => set(s => ({ data: withDay(s.data, wk, p, day, d => ({ ...d, short })) })),
       setNote: (wk, p, day, note) => set(s => ({ data: withDay(s.data, wk, p, day, d => ({ ...d, note: note.slice(0, 400) })) })),
       setWeight: (wk, p, kg) => set(s => ({ data: withWeek(s.data, wk, p, pw => { const n = { ...pw }; if (kg == null) delete n.weight; else n.weight = kg; return n; }) })),
       importData: json => set({ data: normalize(JSON.parse(json)) }),
@@ -144,7 +154,12 @@ export const useGym = create<State>()(
     }),
     {
       name: "fogp:v2",
-      version: 2,
+      version: 3,
+      // v3: Upper/Lower plan. Week orders saved with the old session names are dropped.
+      migrate: (persisted: unknown) => {
+        const s = (persisted || {}) as { data?: unknown; me?: Person | null; theme?: Theme };
+        return { ...s, data: normalize(s.data) } as unknown as State;
+      },
       partialize: s => ({ data: s.data, me: s.me, theme: s.theme })
     }
   )

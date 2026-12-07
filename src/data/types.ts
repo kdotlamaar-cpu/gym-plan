@@ -1,38 +1,45 @@
 export type DayKey = "mon" | "tue" | "wed" | "thu" | "fri";
 export type Person = "a" | "b";
-export type SessionType = "push" | "pull" | "legs" | "upper" | "class";
-export type SessionKey = SessionType | "rest";
+export type LiftKey = "upperA" | "lowerA" | "upperB" | "lowerB";
+export type SessionKey = LiftKey | "class" | "rest";
 export type WeekPlan = Record<DayKey, SessionKey>;
 export type Steps = [string, string][];
 
+/** One exercise choice for a slot. Sets are logged under the move's id. */
+export interface Move {
+  id: string;
+  n: string;            // name
+  img: string;          // photo slug
+  tip: string;
+  reps?: string;        // overrides the slot's rep range
+  bw?: boolean;         // bodyweight: no kg
+}
+
+/** A slot in a session: A, B, C1 + C2 (superset)… */
 export interface Exercise {
   id: string;
-  tag: string;          // A, B, D1, D2… (D1 + D2 = superset)
-  n: string;            // name
+  tag: string;
   sets: number;
   reps: string;
   rest: number;         // seconds, drives the rest timer
   restTxt: string;
-  img: string[];        // photo slugs
-  tip: string;
-  swap?: string;        // back-friendly alternative for Momin
-  swapImg?: string;
+  inc: number;          // kg to add when every set hits the top of the range
   drop?: boolean;       // last set is a drop set
+  cut?: boolean;        // skipped in "Short on time" mode
+  b?: string;           // Momin's default move id
+  moves: Move[];        // [0] = default; the rest are "machine busy" swaps
 }
 
-export interface Finisher { label: string; detail: string; alt?: string; img?: string }
+export interface Finisher { detail: string; alt?: string; short: string; img?: string }
 
 export interface LiftDay {
-  loc: "stepup";
-  type: Exclude<SessionType, "class">;
+  key: LiftKey;
   title: string;
   focus: string;
   tag: string;
   finisher: Finisher;
   ex: Exercise[];
 }
-export interface ClassDay { loc: "cult"; type: "class"; title: string; focus: string; tag: string }
-export type Program = { mon: LiftDay; tue: LiftDay; wed: ClassDay; thu: LiftDay; fri: LiftDay };
 
 export interface GymInfo {
   name: string; short: string; area: string; address: string; hours: string; type: string;
@@ -54,6 +61,8 @@ export interface DayLog {
   cls?: string;                  // Cult class id
   clsName?: string;              // name when cls === "other"
   effort?: number;
+  pick?: Record<string, string>; // slot id → move id swapped in for this session
+  short?: boolean;               // "Short on time" mode
 }
 export interface PersonWeek { weight?: number; days: Partial<Record<DayKey, DayLog>> }
 export interface Settings { names: Record<Person, string>; startWeight: Record<Person, number>; start: string; order?: WeekPlan }
